@@ -142,6 +142,7 @@ class MultiTaskDataset:
             Defaults to None.
     """
     METAINFO = dict()
+    _fully_initialized: bool = False    
 
     def __init__(self,
                  ann_file: str,
@@ -150,6 +151,7 @@ class MultiTaskDataset:
                  data_prefix: Optional[str] = None,
                  pipeline: Sequence = (),
                  test_mode: bool = False,
+                 lazy_init: bool = False,
                  file_client_args: Optional[dict] = None):
 
         self.data_root = expanduser(data_root)
@@ -167,7 +169,34 @@ class MultiTaskDataset:
 
         self.test_mode = test_mode
         self.pipeline = Compose(pipeline)
-        self.data_list = self.load_data_list(self.ann_file, metainfo)
+        self._metainfo = metainfo
+        # Full initialize the dataset.
+        if not lazy_init:
+            self.full_init()
+
+    def full_init(self):
+        """Load annotation file and set ``BaseDataset._fully_initialized`` to
+        True.
+
+        If ``lazy_init=False``, ``full_init`` will be called during the
+        instantiation and ``self._fully_initialized`` will be set to True. If
+        ``obj._fully_initialized=False``, the class method decorated by
+        ``force_full_init`` will call ``full_init`` automatically.
+
+        Several steps to initialize annotation:
+
+            - load_data_list: Load annotations from annotation file.
+            - filter data information: Filter annotations according to
+              filter_cfg.
+            - slice_data: Slice dataset according to ``self._indices``
+            - serialize_data: Serialize ``self.data_list`` if
+              ``self.serialize_data`` is True.
+        """
+        if self._fully_initialized:
+            return
+        # load data information
+        self.data_list = self.load_data_list(self.ann_file, self._metainfo)
+        self._fully_initialized = True
 
     def _join_root(self, path):
         """Join ``self.data_root`` with the specified path.

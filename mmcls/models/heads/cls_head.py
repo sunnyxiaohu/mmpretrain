@@ -83,6 +83,8 @@ class ClsHead(BaseHead):
     def _get_loss(self, cls_score: torch.Tensor,
                   data_samples: List[ClsDataSample], **kwargs):
         """Unpack data samples and compute loss."""
+        if len(data_samples) == 0:
+            return {'loss': torch.tensor(0.0)}
         # Unpack data samples and pack targets
         if 'score' in data_samples[0].gt_label:
             # Batch augmentation may convert labels to one-hot format scores.
